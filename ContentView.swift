@@ -22,20 +22,31 @@ struct ContentView: View {
             }
 
             if !engine.permissionGranted {
-                HStack(spacing: 8) {
-                    Image(systemName: "hand.raised")
-                    Text("需要辅助功能权限")
-                        .font(.system(size: 12, weight: .medium))
-                    Spacer()
-                    Button("去授权") {
-                        engine.openAccessibilitySettings()
-                    }
-                    .buttonStyle(.borderless)
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "hand.raised")
+                        Text("需要辅助功能权限")
+                            .font(.system(size: 12, weight: .medium))
+                        Spacer()
+                        Button("请求权限") {
+                            engine.requestAccessibilityPermission()
+                        }
+                        .buttonStyle(.borderless)
 
-                    Button("刷新权限") {
-                        engine.refreshPermission()
+                        Button("去设置") {
+                            engine.openAccessibilitySettings()
+                        }
+                        .buttonStyle(.borderless)
+
+                        Button("刷新") {
+                            engine.refreshPermission()
+                        }
+                        .buttonStyle(.borderless)
                     }
-                    .buttonStyle(.borderless)
+
+                    Text("授权对象：AutoClickerGUI。重新构建后会变成新的签名，需要重新授权。")
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
                 }
                 .padding(10)
                 .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
@@ -169,15 +180,23 @@ struct ContentView: View {
 struct WindowAccessor: NSViewRepresentable {
     @Binding var isAlwaysOnTop: Bool
 
-    func makeNSView(context: Context) -> NSView {
-        let view = NSView()
+    func makeNSView(context: Context) -> WindowAccessView {
+        let view = WindowAccessView()
+        view.onWindowAvailable = { [weak view] in
+            guard let view else { return }
+            self.apply(to: view.window)
+        }
         DispatchQueue.main.async {
             self.apply(to: view.window)
         }
         return view
     }
 
-    func updateNSView(_ nsView: NSView, context: Context) {
+    func updateNSView(_ nsView: WindowAccessView, context: Context) {
+        nsView.onWindowAvailable = { [weak nsView] in
+            guard let nsView else { return }
+            self.apply(to: nsView.window)
+        }
         DispatchQueue.main.async {
             self.apply(to: nsView.window)
         }
@@ -189,9 +208,19 @@ struct WindowAccessor: NSViewRepresentable {
 
         if isAlwaysOnTop {
             window.collectionBehavior.insert(.canJoinAllSpaces)
+            window.orderFrontRegardless()
         } else {
             window.collectionBehavior.remove(.canJoinAllSpaces)
         }
+    }
+}
+
+final class WindowAccessView: NSView {
+    var onWindowAvailable: (() -> Void)?
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        onWindowAvailable?()
     }
 }
 

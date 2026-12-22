@@ -60,6 +60,17 @@ final class ClickerEngine: ObservableObject {
         }
     }
 
+    func requestAccessibilityPermission() {
+        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary
+        let granted = AXIsProcessTrustedWithOptions(options)
+        onMain {
+            self.permissionGranted = granted
+        }
+        if !granted {
+            openAccessibilitySettings()
+        }
+    }
+
     func openAccessibilitySettings() {
         let url = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
         _ = Process.launchedProcess(launchPath: "/usr/bin/open", arguments: [url])
