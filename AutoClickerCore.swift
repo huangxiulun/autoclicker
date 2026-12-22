@@ -125,7 +125,6 @@ final class ClickerEngine: ObservableObject {
         let thread = Thread { [weak self] in
             self?.run(cfg: cfg)
         }
-        thread.stackSize = 1_000_000
 
         lock.lock()
         worker = thread
@@ -347,7 +346,6 @@ final class ClickerEngine: ObservableObject {
                 Thread.sleep(forTimeInterval: 0.02)
             }
         }
-        thread.stackSize = 1_000_000
 
         lock.lock()
         hotkeyWorker = thread
