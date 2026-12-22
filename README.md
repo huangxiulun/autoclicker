@@ -1,6 +1,6 @@
 # autoclicker
 
-macOS 命令行连点器：按固定间隔模拟鼠标左键点击，适合给视频号直播点赞或其他需要连续点击的场景。
+macOS 连点器：CLI 和 GUI 共用同一套点击核心，支持跟随鼠标、随机间隔、随机按压、暂停/继续、点击次数限制和鼠标移动停止。
 
 只模拟鼠标点击，不修改任何软件或数据。
 
@@ -28,6 +28,7 @@ chmod +x build.sh
 ./autoclicker 0.5 300    # 每 0.5 秒点一次，持续 5 分钟
 ./autoclicker 0.1 60 --jitter 0.01 --hold 0.02 --hold-jitter 0.005
 ./autoclicker --clicks 1000   # 点击 1000 次后自动停止
+./autoclicker --stop-on-move  # 鼠标移动超过约 30 像素时自动停止
 ./autoclicker --help     # 查看用法
 ```
 
@@ -45,6 +46,8 @@ open AutoClickerGUI.app
 GUI 首次运行需要在「系统设置 → 隐私与安全性 → 辅助功能」里授权 `AutoClickerGUI`。
 
 GUI 使用 ad-hoc 签名即可自用，不需要 Apple Developer 证书，也不需要安装器。
+
+CLI 与 GUI 现在共用 `AutoClickerCore.swift` 里的 `ClickerEngine`，参数、随机波动、点击次数、暂停/继续和鼠标移动停止行为保持一致。
 
 运行后倒计时 3 秒，期间把鼠标移到目标位置（如直播点赞按钮）上。开始后程序会跟随当前鼠标位置点击，可以继续挪动鼠标。
 
@@ -64,6 +67,7 @@ GUI 使用 ad-hoc 签名即可自用，不需要 Apple Developer 证书，也不
 - `--hold`：鼠标按下基准秒数，默认 `0.02`
 - `--hold-jitter`：按压时长波动 ±秒数，默认 `0.005`
 - `--clicks`：点击次数上限，`0` 表示不限，默认 `0`
+- `--stop-on-move`：鼠标移动超过约 30 像素时自动停止；GUI 中有同名开关
 
 点击次数上限和持续时间可以同时设置，先到哪个条件就按哪个停止。
 

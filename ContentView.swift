@@ -56,6 +56,10 @@ struct ContentView: View {
                 limitRow("次数", value: $engine.clickLimit, suffix: "0不限")
             }
 
+            Toggle("鼠标移动超过约 30 像素时停止", isOn: $engine.stopOnMove)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.secondary)
+
             HStack(spacing: 8) {
                 Button {
                     engine.start()
@@ -96,7 +100,7 @@ struct ContentView: View {
             }
         }
         .padding(18)
-        .frame(width: 390, height: 340)
+        .frame(width: 390, height: 370)
         .onAppear {
             engine.refreshPermission()
         }
