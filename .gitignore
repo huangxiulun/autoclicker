@@ -1,4 +1,5 @@
 autoclicker
+.swift-module-cache/
 .DS_Store
 *.o
 *.dSYM
