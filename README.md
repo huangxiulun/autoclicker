@@ -61,7 +61,7 @@ CLI 与 GUI 现在共用 `AutoClickerCore.swift` 里的 `ClickerEngine`，参数
 - `ESC`：停止，终端会打印点击次数
 - `Ctrl+C`：强制停止
 
-倒计时期间按 `F8` 会取消启动。
+倒计时期间可以点 GUI 的「取消」按钮，或按 `F8` 取消启动。
 
 参数：
 

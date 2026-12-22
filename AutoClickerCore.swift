@@ -41,8 +41,11 @@ final class ClickerEngine: ObservableObject {
 
     private let lock = NSLock()
     private var worker: Thread?
+    private var hotkeyWorker: Thread?
     private var stopRequested = false
+    private var hotkeyStopRequested = false
     private var paused = false
+    private var phase: ClickerState = .idle
     private var elapsedBeforePause: TimeInterval = 0
     private var resumedAt = Date()
     private var nextClickAt = Date()
@@ -109,6 +112,8 @@ final class ClickerEngine: ObservableObject {
         nextClickAt = Date()
         f8WasDown = false
         totalClicks = 0
+        hotkeyStopRequested = false
+        phase = .countdown
         lock.unlock()
 
         publish(state: .countdown, status: "3 秒后开始", clicks: 0, elapsed: 0, gaps: [])
@@ -124,6 +129,7 @@ final class ClickerEngine: ObservableObject {
         lock.unlock()
 
         thread.start()
+        startHotkeyMonitor()
     }
 
     func stop(reason: String = "已停止") {
@@ -134,7 +140,9 @@ final class ClickerEngine: ObservableObject {
 
         lock.lock()
         stopRequested = true
+        hotkeyStopRequested = true
         paused = false
+        phase = .idle
         let count = totalClicks
         lock.unlock()
 
@@ -144,7 +152,11 @@ final class ClickerEngine: ObservableObject {
     }
 
     func pauseOrResume() {
-        guard state == .running || state == .paused else {
+        lock.lock()
+        let currentPhase = phase
+        lock.unlock()
+
+        guard currentPhase == .running || currentPhase == .paused else {
             return
         }
 
@@ -153,6 +165,7 @@ final class ClickerEngine: ObservableObject {
         let nowPaused = paused
         let now = Date()
         let count = totalClicks
+        phase = nowPaused ? .paused : .running
 
         if nowPaused {
             elapsedBeforePause += now.timeIntervalSince(resumedAt)
@@ -190,7 +203,7 @@ final class ClickerEngine: ObservableObject {
         for second in (1...3).reversed() {
             publish(status: "\(second) 秒后开始")
             log("\(second)...")
-            if waitWithHotkeys(1) {
+            if sleepCheckingStop(1) {
                 finish("已取消")
                 return
             }
@@ -203,6 +216,7 @@ final class ClickerEngine: ObservableObject {
         resumedAt = Date()
         nextClickAt = Date()
         paused = false
+        phase = .running
         lock.unlock()
 
         publish(state: .running, status: "运行中")
@@ -211,7 +225,7 @@ final class ClickerEngine: ObservableObject {
         var gaps: [Double] = []
 
         while true {
-            if waitWithHotkeys(0.02) {
+            if sleepCheckingStop(0.02) {
                 break
             }
 
@@ -282,6 +296,8 @@ final class ClickerEngine: ObservableObject {
     private func finish(_ status: String, state: ClickerState = .idle) {
         lock.lock()
         stopRequested = true
+        hotkeyStopRequested = true
+        phase = state
         let count = totalClicks
         lock.unlock()
 
@@ -290,7 +306,7 @@ final class ClickerEngine: ObservableObject {
         log(message)
     }
 
-    private func waitWithHotkeys(_ seconds: TimeInterval) -> Bool {
+    private func sleepCheckingStop(_ seconds: TimeInterval) -> Bool {
         let deadline = Date().addingTimeInterval(max(0, seconds))
 
         while Date() < deadline {
@@ -298,19 +314,37 @@ final class ClickerEngine: ObservableObject {
                 return true
             }
 
-            pollHotkeys()
-
-            if isStopRequested {
-                return true
-            }
-
             let remaining = deadline.timeIntervalSinceNow
             if remaining > 0 {
-                Thread.sleep(forTimeInterval: min(0.02, remaining))
+                Thread.sleep(forTimeInterval: min(0.05, remaining))
             }
         }
 
         return isStopRequested
+    }
+
+    private func startHotkeyMonitor() {
+        let thread = Thread { [weak self] in
+            guard let self else { return }
+
+            while !self.isHotkeyStopRequested && !self.isStopRequested {
+                self.pollHotkeys()
+                Thread.sleep(forTimeInterval: 0.02)
+            }
+        }
+        thread.stackSize = 1_000_000
+
+        lock.lock()
+        hotkeyWorker = thread
+        lock.unlock()
+
+        thread.start()
+    }
+
+    private var isHotkeyStopRequested: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return hotkeyStopRequested
     }
 
     private func pollHotkeys() {
@@ -320,14 +354,19 @@ final class ClickerEngine: ObservableObject {
         }
 
         let down = CGEventSource.keyState(.combinedSessionState, key: 100)
-        if down && !f8WasDown {
-            if state == .countdown {
+        lock.lock()
+        let pressedThisFrame = down && !f8WasDown
+        f8WasDown = down
+        let currentPhase = phase
+        lock.unlock()
+
+        if pressedThisFrame {
+            if currentPhase == .countdown {
                 stop(reason: "已取消 (F8)")
             } else {
                 pauseOrResume()
             }
         }
-        f8WasDown = down
     }
 
     private func postMouse(_ type: CGEventType, at point: CGPoint) -> Bool {

@@ -94,13 +94,20 @@ struct ContentView: View {
                 .disabled(engine.state == .countdown || engine.state == .running || engine.state == .paused)
 
                 Button {
-                    engine.pauseOrResume()
+                    if engine.state == .countdown {
+                        engine.stop(reason: "已取消")
+                    } else {
+                        engine.pauseOrResume()
+                    }
                 } label: {
-                    Label(engine.state == .paused ? "继续" : "暂停", systemImage: engine.state == .paused ? "play.fill" : "pause.fill")
+                    Label(
+                        engine.state == .countdown ? "取消" : engine.state == .paused ? "继续" : "暂停",
+                        systemImage: engine.state == .countdown ? "xmark" : engine.state == .paused ? "play.fill" : "pause.fill"
+                    )
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
-                .disabled(engine.state != .running && engine.state != .paused)
+                .disabled(engine.state != .countdown && engine.state != .running && engine.state != .paused)
 
                 Button {
                     engine.stop()
