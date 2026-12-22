@@ -89,6 +89,7 @@ struct ContentView: View {
             engine.refreshPermission()
         }
         .onDisappear {
+            engine.stop(reason: "窗口已关闭")
             removeKeyMonitors()
         }
     }
