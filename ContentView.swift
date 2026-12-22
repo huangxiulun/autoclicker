@@ -1,10 +1,14 @@
 import SwiftUI
+import AppKit
 
 struct ContentView: View {
     @ObservedObject var engine: ClickerEngine
+    @AppStorage("AutoClickerGUI.alwaysOnTop") private var alwaysOnTop = false
+    @State private var permissionTimer = Timer.publish(every: 1.0, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 Circle()
                     .fill(statusColor)
@@ -25,6 +29,10 @@ struct ContentView: View {
                     Spacer()
                     Button("去授权") {
                         engine.openAccessibilitySettings()
+                    }
+                    .buttonStyle(.borderless)
+
+                    Button("刷新权限") {
                         engine.refreshPermission()
                     }
                     .buttonStyle(.borderless)
@@ -60,6 +68,10 @@ struct ContentView: View {
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.secondary)
 
+            Toggle("窗口置顶（一直显示在最前面）", isOn: $alwaysOnTop)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.secondary)
+
             HStack(spacing: 8) {
                 Button {
                     engine.start()
@@ -86,7 +98,6 @@ struct ContentView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
-                .disabled(engine.state == .idle)
             }
 
             HStack {
@@ -100,8 +111,17 @@ struct ContentView: View {
             }
         }
         .padding(18)
-        .frame(width: 390, height: 370)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(width: 420, height: 430)
+        .background(WindowAccessor(isAlwaysOnTop: $alwaysOnTop))
         .onAppear {
+            engine.refreshPermission()
+        }
+        .onReceive(permissionTimer) { _ in
+            engine.refreshPermission()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             engine.refreshPermission()
         }
     }
@@ -142,6 +162,35 @@ struct ContentView: View {
         case .countdown, .paused: return .orange
         case .finished: return .blue
         case .idle: return .gray
+        }
+    }
+}
+
+struct WindowAccessor: NSViewRepresentable {
+    @Binding var isAlwaysOnTop: Bool
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async {
+            self.apply(to: view.window)
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        DispatchQueue.main.async {
+            self.apply(to: nsView.window)
+        }
+    }
+
+    private func apply(to window: NSWindow?) {
+        guard let window else { return }
+        window.level = isAlwaysOnTop ? .floating : .normal
+
+        if isAlwaysOnTop {
+            window.collectionBehavior.insert(.canJoinAllSpaces)
+        } else {
+            window.collectionBehavior.remove(.canJoinAllSpaces)
         }
     }
 }

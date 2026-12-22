@@ -116,6 +116,11 @@ final class ClickerEngine: ObservableObject {
     }
 
     func stop(reason: String = "已停止") {
+        guard isWorking || state == .countdown || state == .running || state == .paused else {
+            publish(status: "当前没有运行中的任务")
+            return
+        }
+
         lock.lock()
         stopRequested = true
         paused = false
