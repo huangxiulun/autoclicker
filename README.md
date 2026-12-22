@@ -31,6 +31,21 @@ chmod +x build.sh
 ./autoclicker --help     # 查看用法
 ```
 
+## GUI 窗口版
+
+编译窗口版：
+
+```bash
+chmod +x build-gui.sh
+./build-gui.sh
+open AutoClickerGUI.app
+```
+
+窗口版提供开始、暂停/继续、停止按钮，并显示点击次数、运行状态、间隔范围和按压范围。
+GUI 首次运行需要在「系统设置 → 隐私与安全性 → 辅助功能」里授权 `AutoClickerGUI`。
+
+GUI 使用 ad-hoc 签名即可自用，不需要 Apple Developer 证书，也不需要安装器。
+
 运行后倒计时 3 秒，期间把鼠标移到目标位置（如直播点赞按钮）上。开始后程序会跟随当前鼠标位置点击，可以继续挪动鼠标。
 
 快捷键：
