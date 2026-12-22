@@ -10,6 +10,22 @@ macOS 连点器：CLI 和 GUI 共用同一套点击核心，支持跟随鼠标�
 - Xcode Command Line Tools（`xcode-select --install`），只有自己编译时才需要
 - 运行终端需要有「辅助功能」权限
 
+## 签名与授权
+
+GUI 的辅助功能授权跟 App 身份绑定。
+
+如果使用 ad-hoc 签名，每次重新构建都会改变签名身份，macOS 可能要求重新授权。要避免每次重新授权，需要使用稳定的代码签名身份：
+
+```bash
+SIGNING_IDENTITY="Developer ID Application: Your Name (TEAMID)" ./build-gui.sh
+```
+
+本地自用也可以使用固定名称的自签代码签名证书，但 Developer ID 最稳定。
+
+CI 中可以通过 `MACOS_SIGNING_IDENTITY` 配合 P12 secret 使用稳定签名，见 `.github/workflows/ci.yml`。
+
+如果重新签名或重新构建后仍提示无权限，需要删除系统设置里的旧 `AutoClickerGUI` 条目，重新授权当前 App，并完全退出重开一次。
+
 ## 编译
 
 ```bash
