@@ -6,8 +6,7 @@ struct ContentView: View {
     @AppStorage("AutoClickerGUI.alwaysOnTop") private var alwaysOnTop = false
 
     @State private var permissionTimer = Timer.publish(every: 1.0, on: .main, in: .common).autoconnect()
-    @State private var localKeyMonitor: Any?
-    @State private var globalKeyMonitor: Any?
+    @State private var hotKeyController: GUIHotKeyController?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
@@ -64,9 +63,9 @@ struct ContentView: View {
             }
 
             HStack {
-                Text("F8 全局暂停/继续 · ESC 全局停止")
+                Text(engine.hotkeyStatus.isEmpty ? "F8 全局暂停/继续 · ESC 全局停止" : engine.hotkeyStatus)
                     .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(engine.hotkeyStatus.isEmpty ? Color.secondary : Color.orange)
                 Spacer()
                 Text(String(format: "%.1fs", engine.elapsed))
                     .font(.system(size: 11, weight: .medium, design: .monospaced))
@@ -80,7 +79,9 @@ struct ContentView: View {
             engine.refreshPermission()
             engine.hotkeysEnabled = false
             engine.ignoreOwnWindowClicks = true
-            installKeyMonitors()
+            if hotKeyController == nil {
+                hotKeyController = GUIHotKeyController(engine: engine)
+            }
         }
         .onReceive(permissionTimer) { _ in
             engine.refreshPermission()
@@ -90,7 +91,8 @@ struct ContentView: View {
         }
         .onDisappear {
             engine.stop(reason: "窗口已关闭")
-            removeKeyMonitors()
+            hotKeyController?.uninstall()
+            hotKeyController = nil
         }
     }
 
@@ -222,51 +224,6 @@ struct ContentView: View {
             Text(suffix)
                 .font(.system(size: 10))
                 .foregroundStyle(.secondary)
-        }
-    }
-
-    private func installKeyMonitors() {
-        guard localKeyMonitor == nil else { return }
-
-        localKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            handleKeyEvent(event) ? nil : event
-        }
-
-        globalKeyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { event in
-            _ = handleKeyEvent(event)
-        }
-    }
-
-    private func removeKeyMonitors() {
-        if let localKeyMonitor {
-            NSEvent.removeMonitor(localKeyMonitor)
-            self.localKeyMonitor = nil
-        }
-        if let globalKeyMonitor {
-            NSEvent.removeMonitor(globalKeyMonitor)
-            self.globalKeyMonitor = nil
-        }
-    }
-
-    private func handleKeyEvent(_ event: NSEvent) -> Bool {
-        let isHotkey = event.keyCode == 53 || event.keyCode == 100
-        if event.isARepeat {
-            return isHotkey
-        }
-
-        switch event.keyCode {
-        case 53:
-            engine.stop(reason: "已停止 (ESC)")
-            return true
-        case 100:
-            if engine.state == .countdown {
-                engine.stop(reason: "已取消 (F8)")
-            } else {
-                engine.pauseOrResume()
-            }
-            return true
-        default:
-            return false
         }
     }
 

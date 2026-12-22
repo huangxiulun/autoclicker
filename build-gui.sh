@@ -12,6 +12,7 @@ cp Info.plist "$APP/Contents/Info.plist"
 
 swiftc -module-cache-path .swift-module-cache -O \
   AutoClickerCore.swift \
+  GUIHotKeyController.swift \
   ContentView.swift \
   AutoClickerGUIApp.swift \
   -o "$APP/Contents/MacOS/AutoClickerGUI"

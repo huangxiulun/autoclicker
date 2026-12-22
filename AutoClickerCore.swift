@@ -29,6 +29,7 @@ final class ClickerEngine: ObservableObject {
     @Published private(set) var elapsed: TimeInterval = 0
     @Published private(set) var recentGaps: [Double] = []
     @Published private(set) var permissionGranted = false
+    @Published private(set) var hotkeyStatus = ""
 
     @Published var interval = 0.1
     @Published var duration: Double = 0
@@ -63,6 +64,12 @@ final class ClickerEngine: ObservableObject {
         let granted = AXIsProcessTrusted()
         onMain {
             self.permissionGranted = granted
+        }
+    }
+
+    func setHotkeyStatus(_ status: String) {
+        onMain {
+            self.hotkeyStatus = status
         }
     }
 
