@@ -11,7 +11,7 @@ func usage() -> Never {
           autoclicker 0.5 300   每 0.5 秒点一次, 持续 5 分钟
 
     运行后倒计时 3 秒, 把鼠标移到要点击的位置(如直播点赞按钮)上别动。
-    任意时刻按 ESC 立即停止; Ctrl+C 也可以。
+    开始后移动鼠标超过一小段距离也会自动停止; 按 ESC 立即停止, Ctrl+C 也可以。
     需要给终端「辅助功能」权限: 系统设置 -> 隐私与安全性 -> 辅助功能。
     """
     print(msg)
@@ -75,7 +75,7 @@ if start == .zero {
     exit(1)
 }
 let startTime = Date()
-print("开始: 位置 (\(Int(start.x)), \(Int(start.y))), 间隔 \(interval)s" + (duration > 0 ? ", 持续 \(duration)s" : "") + ", 按 ESC 停止")
+print("开始: 位置 (\(Int(start.x)), \(Int(start.y))), 间隔 \(interval)s" + (duration > 0 ? ", 持续 \(duration)s" : "") + ", 按 ESC 或移动鼠标停止")
 fflush(stdout)
 
 var n = 0
@@ -88,6 +88,12 @@ while true {
         break
     }
     let loc = CGEvent(source: nil)?.location ?? start
+    let dx = loc.x - start.x
+    let dy = loc.y - start.y
+    if dx * dx + dy * dy > 900 {
+        print("\n检测到鼠标移动, 已停止, 共点击 \(n) 次")
+        exit(0)
+    }
     post(.leftMouseDown, at: loc)
     usleep(20_000)
     post(.leftMouseUp, at: loc)
