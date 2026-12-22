@@ -5,6 +5,7 @@ struct ContentView: View {
     @ObservedObject var engine: ClickerEngine
     @AppStorage("AutoClickerGUI.alwaysOnTop") private var alwaysOnTop = false
     @State private var permissionTimer = Timer.publish(every: 1.0, on: .main, in: .common).autoconnect()
+    @State private var keyMonitor: Any?
 
     var body: some View {
         ScrollView {
@@ -135,12 +136,47 @@ struct ContentView: View {
         .background(WindowAccessor(isAlwaysOnTop: $alwaysOnTop))
         .onAppear {
             engine.refreshPermission()
+            engine.hotkeysEnabled = false
+            engine.ignoreOwnWindowClicks = true
+            installKeyMonitor()
         }
         .onReceive(permissionTimer) { _ in
             engine.refreshPermission()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             engine.refreshPermission()
+        }
+        .onDisappear {
+            removeKeyMonitor()
+        }
+    }
+
+    private func installKeyMonitor() {
+        guard keyMonitor == nil else { return }
+
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            if event.keyCode == 53 {
+                engine.stop(reason: "已停止 (ESC)")
+                return nil
+            }
+
+            if event.keyCode == 100 {
+                if engine.state == .countdown {
+                    engine.stop(reason: "已取消 (F8)")
+                } else {
+                    engine.pauseOrResume()
+                }
+                return nil
+            }
+
+            return event
+        }
+    }
+
+    private func removeKeyMonitor() {
+        if let keyMonitor {
+            NSEvent.removeMonitor(keyMonitor)
+            self.keyMonitor = nil
         }
     }
 

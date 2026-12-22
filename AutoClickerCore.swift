@@ -1,6 +1,7 @@
 import Foundation
 import CoreGraphics
 import ApplicationServices
+import AppKit
 import Combine
 
 enum ClickerState: String {
@@ -38,6 +39,8 @@ final class ClickerEngine: ObservableObject {
     @Published var stopOnMove = false
 
     var onLog: ((String) -> Void)?
+    var hotkeysEnabled = true
+    var ignoreOwnWindowClicks = true
 
     private let lock = NSLock()
     private var worker: Thread?
@@ -262,6 +265,14 @@ final class ClickerEngine: ObservableObject {
                 continue
             }
 
+            if ignoreOwnWindowClicks && pointerInsideOwnWindow() {
+                let message = "鼠标在 AutoClickerGUI 窗口上，已跳过点击。请把鼠标移到目标位置。"
+                publish(status: message)
+                log(message)
+                nextClickAt = Date().addingTimeInterval(0.1)
+                continue
+            }
+
             if postMouse(.leftMouseDown, at: point) {
                 Thread.sleep(forTimeInterval: randomDuration(base: cfg.hold, jitter: cfg.holdJitter, minimum: 0.005))
                 if !postMouse(.leftMouseUp, at: point) {
@@ -324,6 +335,10 @@ final class ClickerEngine: ObservableObject {
     }
 
     private func startHotkeyMonitor() {
+        guard hotkeysEnabled else {
+            return
+        }
+
         let thread = Thread { [weak self] in
             guard let self else { return }
 
@@ -345,6 +360,17 @@ final class ClickerEngine: ObservableObject {
         lock.lock()
         defer { lock.unlock() }
         return hotkeyStopRequested
+    }
+
+    private func pointerInsideOwnWindow() -> Bool {
+        guard Bundle.main.bundleURL.pathExtension == "app" else {
+            return false
+        }
+
+        let point = NSEvent.mouseLocation
+        return NSApplication.shared.windows.contains { window in
+            window.isVisible && window.frame.contains(point)
+        }
     }
 
     private func pollHotkeys() {
