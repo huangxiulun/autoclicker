@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -13,7 +14,7 @@ concurrency:
 jobs:
   build-macos:
     name: Build macOS CLI and GUI
-    runs-on: ${{ vars.MACOS_RUNNER || 'macos-13' }}
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-15-intel' }}
     timeout-minutes: 30
 
     env:
@@ -82,15 +83,64 @@ jobs:
           set -euo pipefail
           ditto -c -k --sequesterRsrc --keepParent AutoClickerGUI.app AutoClickerGUI.zip
           zip -j autoclicker-cli.zip autoclicker
+          shasum -a 256 AutoClickerGUI.zip | awk '{print $1 "  AutoClickerGUI.zip"}' > AutoClickerGUI.zip.sha256
+          shasum -a 256 autoclicker-cli.zip | awk '{print $1 "  autoclicker-cli.zip"}' > autoclicker-cli.zip.sha256
 
       - name: Upload CLI artifact
         uses: actions/upload-artifact@v4
         with:
           name: autoclicker-cli-macos
-          path: autoclicker-cli.zip
+          path: |
+            autoclicker-cli.zip
+            autoclicker-cli.zip.sha256
 
       - name: Upload GUI artifact
         uses: actions/upload-artifact@v4
         with:
           name: autoclicker-gui-macos
-          path: AutoClickerGUI.zip
+          path: |
+            AutoClickerGUI.zip
+            AutoClickerGUI.zip.sha256
+
+  release-macos:
+    name: Publish macOS release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-macos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download CLI artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: autoclicker-cli-macos
+
+      - name: Download GUI artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: autoclicker-gui-macos
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cat > release-notes.md <<'EOF'
+          支持 macOS 和 Windows 的连点器。
+
+          - Windows：下载 AutoClicker-Windows-x64.zip（含 README）或直接下载 AutoClicker.exe，解压后直接运行，无需安装 .NET、Python 或 VC++ 运行库。
+          - macOS GUI：下载 AutoClickerGUI.zip，解压后打开 AutoClickerGUI.app；首次运行如被系统拦截，在 Finder 中右键选择「打开」，并在「系统设置 → 隐私与安全性 → 辅助功能」中授权。
+          - macOS CLI：下载 autoclicker-cli.zip，解压后在终端运行 ./autoclicker；终端需要「辅助功能」权限。
+          - 压缩包均提供 .sha256 校验文件。
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" AutoClickerGUI.zip AutoClickerGUI.zip.sha256 autoclicker-cli.zip autoclicker-cli.zip.sha256 --clobber
+            gh release edit "$TAG" --notes-file release-notes.md
+          else
+            gh release create "$TAG" AutoClickerGUI.zip AutoClickerGUI.zip.sha256 autoclicker-cli.zip autoclicker-cli.zip.sha256 \
+              --title "AutoClicker $TAG" \
+              --notes-file release-notes.md
+          fi

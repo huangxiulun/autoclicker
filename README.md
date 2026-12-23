@@ -77,6 +77,8 @@ chmod +x build.sh
 
 ## macOS GUI 窗口版
 
+从 [Releases](https://github.com/huangxiulun/autoclicker/releases/latest) 下载 `AutoClickerGUI.zip`，解压后打开 `AutoClickerGUI.app`。首次打开如被系统拦截，在 Finder 中右键 App 选择「打开」。命令行版对应下载 `autoclicker-cli.zip`，解压后在终端运行 `./autoclicker`。
+
 编译窗口版：
 
 ```bash

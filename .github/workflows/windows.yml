@@ -129,10 +129,19 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
+          cat > release-notes.md <<'EOF'
+          支持 macOS 和 Windows 的连点器。
+
+          - Windows：下载 AutoClicker-Windows-x64.zip（含 README）或直接下载 AutoClicker.exe，解压后直接运行，无需安装 .NET、Python 或 VC++ 运行库。
+          - macOS GUI：下载 AutoClickerGUI.zip，解压后打开 AutoClickerGUI.app；首次运行如被系统拦截，在 Finder 中右键选择「打开」，并在「系统设置 → 隐私与安全性 → 辅助功能」中授权。
+          - macOS CLI：下载 autoclicker-cli.zip，解压后在终端运行 ./autoclicker；终端需要「辅助功能」权限。
+          - 压缩包均提供 .sha256 校验文件。
+          EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" AutoClicker.exe AutoClicker-Windows-x64.zip AutoClicker-Windows-x64.zip.sha256 --clobber
+            gh release edit "$TAG" --notes-file release-notes.md
           else
             gh release create "$TAG" AutoClicker.exe AutoClicker-Windows-x64.zip AutoClicker-Windows-x64.zip.sha256 \
               --title "AutoClicker $TAG" \
-              --notes "Windows x64 便携版：可直接下载 AutoClicker.exe 运行，或下载 AutoClicker-Windows-x64.zip（含 README）。无需安装 .NET、Python 或 VC++ 运行库。"
+              --notes-file release-notes.md
           fi
