@@ -31,13 +31,13 @@ cmake --build windows/build --config Release
 # 产物：windows/build/Release/AutoClicker.exe
 ```
 
-## 环境要求
+## macOS 环境要求
 
 - macOS
 - Xcode Command Line Tools（`xcode-select --install`），只有自己编译时才需要
 - 运行终端需要有「辅助功能」权限
 
-## 签名与授权
+## macOS 签名与授权
 
 GUI 的辅助功能授权跟 App 身份绑定。
 
@@ -53,7 +53,7 @@ CI 中可以通过 `MACOS_SIGNING_IDENTITY` 配合 P12 secret 使用稳定签名
 
 如果重新签名或重新构建后仍提示无权限，需要删除系统设置里的旧 `AutoClickerGUI` 条目，重新授权当前 App，并完全退出重开一次。
 
-## 编译
+## macOS 编译
 
 ```bash
 chmod +x build.sh
@@ -62,7 +62,7 @@ chmod +x build.sh
 
 会在当前目录生成可执行文件 `autoclicker`。
 
-## 使用
+## macOS CLI 使用
 
 ```bash
 ./autoclicker            # 每 0.1 秒左右点一次，一直点到按 ESC 或 Ctrl+C
@@ -75,7 +75,7 @@ chmod +x build.sh
 ./autoclicker --help     # 查看用法
 ```
 
-## GUI 窗口版
+## macOS GUI 窗口版
 
 编译窗口版：
 
@@ -125,7 +125,7 @@ CLI 与 GUI 现在共用 `AutoClickerCore.swift` 里的 `ClickerEngine`，参数
 
 默认点击间隔和按压时长都有随机波动，不是机械固定频率。
 
-## 首次运行授权
+## macOS 首次运行授权
 
 如果提示没有辅助功能权限，请到：
 
