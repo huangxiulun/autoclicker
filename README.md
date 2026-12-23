@@ -1,8 +1,35 @@
 # autoclicker
 
-macOS 连点器：CLI 和 GUI 共用同一套点击核心，支持跟随鼠标、随机间隔、随机按压、暂停/继续、点击次数限制和鼠标移动停止。
+连点器：支持 macOS（CLI + GUI）和 Windows（便携 GUI，单个 exe）。默认间隔 `0.1s`、随机波动 `±0.02s`，倒计时 3 秒后跟随鼠标点击，支持暂停/继续、点击次数限制和鼠标移动停止。
 
 只模拟鼠标点击，不修改任何软件或数据。
+
+## Windows 便携版
+
+从 [Releases](https://github.com/huangxiulun/autoclicker/releases/latest) 下载 `AutoClicker-Windows-x64.zip`（或直接下载 `AutoClicker.exe`），解压后直接运行 `AutoClicker.exe`。支持 Windows 10/11 x64，不需要安装 .NET、Python 或 VC++ 运行库。
+
+窗口功能与 macOS 窗口版一致：开始、暂停/继续/取消、停止，调整间隔/波动/按压/持续/次数，显示点击次数、进度和已用时间；支持「窗口置顶」和「鼠标移动超过约 30 像素时停止」。鼠标落在本窗口上时会跳过点击。关闭窗口即退出程序。
+
+快捷键全局生效：
+
+- `F8`：暂停 / 继续；倒计时期间取消启动
+- `ESC`：停止
+
+参数和选项保存在 `%APPDATA%\AutoClickerGUI\settings.ini`。
+
+注意：
+
+- Windows 只允许同等或更低权限的进程向目标窗口发送输入。目标程序以管理员身份运行时，需要右键以管理员身份运行 `AutoClicker.exe`。
+- 独占全屏游戏或带反作弊保护的程序可能忽略模拟点击，浏览器和普通桌面软件不受影响。
+- exe 未做代码签名，首次运行 SmartScreen 可能提示未知发布者，选择「更多信息 → 仍要运行」即可。
+
+从源码构建（需要 Visual Studio 2022 和 CMake）：
+
+```powershell
+cmake -S windows -B windows/build -A x64
+cmake --build windows/build --config Release
+# 产物：windows/build/Release/AutoClicker.exe
+```
 
 ## 环境要求
 

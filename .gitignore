@@ -37,6 +37,15 @@ DerivedData/
 .env
 .env.*
 
+# Windows
+windows/build/
+dist/
+*.exe
+*.pdb
+*.ilk
+*.obj
+.vs/
+
 # macOS
 .DS_Store
 .AppleDouble
