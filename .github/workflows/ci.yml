@@ -8,9 +8,11 @@ on:
 jobs:
   build-macos:
     name: Build macOS CLI and GUI
-    runs-on: macos-latest
+    runs-on: macos-13
+    timeout-minutes: 30
 
     env:
+      BUILD_UNIVERSAL: "1"
       CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
       CERT_P12_PASSWORD: ${{ secrets.MACOS_CERT_P12_PASSWORD }}
       KEYCHAIN_PASSWORD: ${{ secrets.MACOS_KEYCHAIN_PASSWORD }}

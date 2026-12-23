@@ -6,9 +6,11 @@ AutoClickerGUI.zip
 AutoClickerGUI.dmg
 build/
 DerivedData/
+.build/
 
 # Swift / Xcode caches
 .swift-module-cache/
+.swift-module-cache-*/
 .swiftpm/
 *.xcodeproj/xcuserdata/
 *.xcworkspace/xcuserdata/
