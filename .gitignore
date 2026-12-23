@@ -1,4 +1,52 @@
+# Build outputs
 autoclicker
-.DS_Store
+autoclicker-cli.zip
+AutoClickerGUI.app/
+AutoClickerGUI.zip
+AutoClickerGUI.dmg
+build/
+DerivedData/
+.build/
+
+# Swift / Xcode caches
+.swift-module-cache/
+.swift-module-cache-*/
+.swiftpm/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+
+# Object and debug files
 *.o
-*.dSYM
+*.dSYM/
+*.dSYM.zip
+
+# Signing material
+*.p12
+*.cer
+*.mobileprovision
+*.key
+*.keychain-db
+
+# Archives and installers
+*.zip
+*.dmg
+*.pkg
+
+# Logs and local config
+*.log
+.env
+.env.*
+
+# Windows
+windows/build/
+dist/
+*.exe
+*.pdb
+*.ilk
+*.obj
+.vs/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride

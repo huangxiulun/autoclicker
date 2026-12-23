@@ -1,0 +1,146 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-macos:
+    name: Build macOS CLI and GUI
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-15-intel' }}
+    timeout-minutes: 30
+
+    env:
+      BUILD_UNIVERSAL: "1"
+      CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+      CERT_P12_PASSWORD: ${{ secrets.MACOS_CERT_P12_PASSWORD }}
+      KEYCHAIN_PASSWORD: ${{ secrets.MACOS_KEYCHAIN_PASSWORD }}
+      SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+      ENABLE_HARDENED_RUNTIME: ${{ secrets.MACOS_ENABLE_HARDENED_RUNTIME }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Swift version
+        run: swift --version
+
+      - name: Import signing certificate
+        if: ${{ env.CERT_P12_BASE64 != '' && env.CERT_P12_PASSWORD != '' && env.SIGNING_IDENTITY != '' }}
+        run: |
+          set -euo pipefail
+
+          KEYCHAIN_PATH="$RUNNER_TEMP/autoclicker-build.keychain-db"
+          KEYCHAIN_PASS="${KEYCHAIN_PASSWORD:-autoclicker-ci-keychain}"
+          P12_PATH="$RUNNER_TEMP/signing.p12"
+
+          echo "$CERT_P12_BASE64" | base64 --decode > "$P12_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+
+          security import "$P12_PATH" \
+            -k "$KEYCHAIN_PATH" \
+            -P "$CERT_P12_PASSWORD" \
+            -T /usr/bin/codesign
+
+          security set-key-partition-list \
+            -S apple-tool:,apple:,codesign: \
+            -s \
+            -k "$KEYCHAIN_PASS" \
+            "$KEYCHAIN_PATH"
+
+          security list-keychains -d user -s "$KEYCHAIN_PATH" $(security list-keychains -d user | sed 's/"//g' | xargs)
+          security default-keychain -s "$KEYCHAIN_PATH"
+
+          echo "Imported signing identity: $SIGNING_IDENTITY"
+
+      - name: Build CLI
+        run: ./build.sh
+
+      - name: Build GUI
+        run: ./build-gui.sh
+
+      - name: Verify artifacts
+        run: |
+          set -euo pipefail
+          file autoclicker
+          file AutoClickerGUI.app/Contents/MacOS/AutoClickerGUI
+          codesign --verify --verbose=2 AutoClickerGUI.app
+          plutil -lint Info.plist
+          ./autoclicker --help >/dev/null
+
+      - name: Package artifacts
+        run: |
+          set -euo pipefail
+          ditto -c -k --sequesterRsrc --keepParent AutoClickerGUI.app AutoClickerGUI.zip
+          zip -j autoclicker-cli.zip autoclicker
+          shasum -a 256 AutoClickerGUI.zip | awk '{print $1 "  AutoClickerGUI.zip"}' > AutoClickerGUI.zip.sha256
+          shasum -a 256 autoclicker-cli.zip | awk '{print $1 "  autoclicker-cli.zip"}' > autoclicker-cli.zip.sha256
+
+      - name: Upload CLI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: autoclicker-cli-macos
+          path: |
+            autoclicker-cli.zip
+            autoclicker-cli.zip.sha256
+
+      - name: Upload GUI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: autoclicker-gui-macos
+          path: |
+            AutoClickerGUI.zip
+            AutoClickerGUI.zip.sha256
+
+  release-macos:
+    name: Publish macOS release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-macos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download CLI artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: autoclicker-cli-macos
+
+      - name: Download GUI artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: autoclicker-gui-macos
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cat > release-notes.md <<'EOF'
+          支持 macOS 和 Windows 的连点器。
+
+          - Windows：下载 AutoClicker-Windows-x64.zip（含 README）或直接下载 AutoClicker.exe，解压后直接运行，无需安装 .NET、Python 或 VC++ 运行库。
+          - macOS GUI：下载 AutoClickerGUI.zip，解压后打开 AutoClickerGUI.app；首次运行如被系统拦截，在 Finder 中右键选择「打开」，并在「系统设置 → 隐私与安全性 → 辅助功能」中授权。
+          - macOS CLI：下载 autoclicker-cli.zip，解压后在终端运行 ./autoclicker；终端需要「辅助功能」权限。
+          - 压缩包均提供 .sha256 校验文件。
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" AutoClickerGUI.zip AutoClickerGUI.zip.sha256 autoclicker-cli.zip autoclicker-cli.zip.sha256 --clobber
+            gh release edit "$TAG" --notes-file release-notes.md
+          else
+            gh release create "$TAG" AutoClickerGUI.zip AutoClickerGUI.zip.sha256 autoclicker-cli.zip autoclicker-cli.zip.sha256 \
+              --title "AutoClicker $TAG" \
+              --notes-file release-notes.md
+          fi
