@@ -2,13 +2,18 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-macos:
     name: Build macOS CLI and GUI
-    runs-on: macos-13
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-13' }}
     timeout-minutes: 30
 
     env:
